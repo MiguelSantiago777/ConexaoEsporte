@@ -53,13 +53,8 @@ class OpcaoResponse(BaseModel):
     nome: str
 
 
-class PoloOpcaoResponse(OpcaoResponse):
-    # Modalidades com turma ativa no polo — o formulário só oferece essas.
-    modalidade_ids: list[UUID]
-
-
 class OpcoesPublicasResponse(BaseModel):
-    polos: list[PoloOpcaoResponse]
+    polos: list[OpcaoResponse]
     modalidades: list[OpcaoResponse]
 
 

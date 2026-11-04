@@ -56,24 +56,12 @@ class ListaEsperaService:
         self.turma_repo = TurmaRepository(db)
         self.email_service = EmailService()
 
-    def opcoes_publicas(self) -> tuple[list, list, dict[UUID, list[UUID]]]:
-        """Polos ativos, modalidades e quais modalidades cada polo oferece,
-        pro <select> do formulário público — sem nenhum outro dado sensível
-        do polo. Polo com turma oferece só as modalidades das turmas; polo
-        ainda sem turma oferece todas (a inscrição fica na espera até abrir)."""
-        modalidades = self.modalidade_repo.listar()
+    def opcoes_publicas(self) -> tuple[list, list]:
+        """Polos ativos e modalidades, pro <select> do formulário público —
+        sem nenhum outro dado sensível do polo."""
         polos = [p for p in self.polo_repo.listar() if p.status == "ATIVO"]
-        oferecidas = self._modalidades_por_polo()
-        todas = [m.id for m in modalidades if m.id]
-        return polos, modalidades, {p.id: oferecidas.get(p.id) or todas for p in polos if p.id}
-
-    def _modalidades_por_polo(self) -> dict[UUID, list[UUID]]:
-        por_polo: dict[UUID, list[UUID]] = {}
-        for turma in self.turma_repo.listar():
-            modalidades = por_polo.setdefault(turma.polo_id, [])
-            if turma.modalidade_id not in modalidades:
-                modalidades.append(turma.modalidade_id)
-        return por_polo
+        modalidades = self.modalidade_repo.listar()
+        return polos, modalidades
 
     def inscrever(
         self, nome_completo: str, data_nascimento: date, documento: str, nome_responsavel: str | None,
@@ -90,9 +78,6 @@ class ListaEsperaService:
         polo = self.polo_repo.buscar_por_id(polo_id)
         if not polo or polo.status != "ATIVO":
             raise RecursoNaoEncontrado("Polo não encontrado.")
-        oferecidas = self._modalidades_por_polo().get(polo_id)
-        if oferecidas and modalidade_id not in oferecidas:
-            raise RegraDeNegocioViolada(f"O polo {polo.nome} não oferece a modalidade {modalidade.nome}.")
 
         inscricao = InscricaoListaEspera(
             id=None, nome_completo=nome_completo, data_nascimento=data_nascimento, documento=documento,
