@@ -18,8 +18,8 @@ import { useToast } from "@/components/ui/toast/ToastContext";
 import { staggerStyle } from "@/lib/animation";
 import { formatarData } from "@/lib/format";
 import { dataBR } from "@/features/frequencia/statusChamada";
-import { baixarExportacao } from "@/features/fichas-execucao/FichasExecucaoPage";
 import { ConfirmarRecebimentoModal } from "@/features/entregas-materiais/ConfirmarRecebimentoModal";
+import { ExportarTermoModal } from "@/features/entregas-materiais/ExportarTermoModal";
 
 const TAMANHO_PAGINA = 10;
 const FORM_ENTRADA_INICIAL = { produto_id: "", quantidade: "", data: "", observacao: "", entregue_por: "", recebido_por: "" };
@@ -154,20 +154,7 @@ export function MeuAlmoxarifadoPage() {
     return polos.find((p) => p.id === id)?.nome ?? "—";
   }
 
-  const [exportandoEntrega, setExportandoEntrega] = useState<string | null>(null);
-  async function exportarTermoEntrega(entrega: EntregaMaterial) {
-    setExportandoEntrega(entrega.id);
-    try {
-      await baixarExportacao(
-        `/entregas-materiais/${entrega.id}/exportar?formato=pdf`,
-        `Termo de Entrega de Materiais - ${poloNome(entrega.polo_id)}.pdf`
-      );
-    } catch (err) {
-      toast.error(mensagemErroApi(err, "Não foi possível exportar o termo."));
-    } finally {
-      setExportandoEntrega(null);
-    }
-  }
+  const [entregaTermo, setEntregaTermo] = useState<EntregaMaterial | null>(null);
 
   const [baixandoComprovanteEntrega, setBaixandoComprovanteEntrega] = useState<string | null>(null);
   async function verComprovanteEntrega(entrega: EntregaMaterial) {
@@ -379,8 +366,8 @@ export function MeuAlmoxarifadoPage() {
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2 mt-2">
-                  <Button variant="secondary" onClick={() => exportarTermoEntrega(e)} disabled={exportandoEntrega === e.id}>
-                    {exportandoEntrega === e.id ? "Exportando…" : "Exportar termo (PDF)"}
+                  <Button variant="secondary" onClick={() => setEntregaTermo(e)}>
+                    Exportar termo (PDF)
                   </Button>
                   {e.comprovante_nome_arquivo ? (
                     <Button variant="secondary" onClick={() => verComprovanteEntrega(e)} disabled={baixandoComprovanteEntrega === e.id}>
@@ -506,6 +493,12 @@ export function MeuAlmoxarifadoPage() {
         )}
         <Paginacao pagina={paginaMovs} tamanhoPagina={TAMANHO_PAGINA} total={totalMovs} onChange={setPaginaMovs} />
       </Card>
+
+      <ExportarTermoModal
+        entrega={entregaTermo}
+        nomePolo={entregaTermo ? poloNome(entregaTermo.polo_id) : ""}
+        onClose={() => setEntregaTermo(null)}
+      />
 
       <ConfirmarRecebimentoModal
         entrega={entregaConfirmando}

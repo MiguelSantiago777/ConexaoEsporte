@@ -143,14 +143,29 @@ def atualizar_entrega(
     description="Gera o arquivo preenchido no layout oficial do modelo, pronto para assinatura.",
 )
 def exportar_entrega(
-    entrega_id: UUID, usuario: MasterOuCoordenador, db: DbSession, formato: Literal["docx", "pdf"] = "docx"
+    entrega_id: UUID,
+    usuario: MasterOuCoordenador,
+    db: DbSession,
+    formato: Literal["docx", "pdf"] = "docx",
+    # Preenchidos na hora de exportar (mesmo padrão da Autorização de
+    # Imagem): só entram no documento, não são gravados na entrega.
+    entregue_por_nome: Annotated[str | None, Query(max_length=150)] = None,
+    entregue_por_cpf: Annotated[str | None, Query(max_length=20)] = None,
+    recebido_por_nome: Annotated[str | None, Query(max_length=150)] = None,
+    recebido_por_cpf: Annotated[str | None, Query(max_length=20)] = None,
 ) -> Response:
     entrega = EntregaMaterialService(db).buscar(entrega_id)
     if not entrega:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Entrega de materiais não encontrada.")
     _assert_acesso_a_entrega(usuario, entrega)
 
-    buffer = RelatorioService(db).gerar_termo_entrega(entrega_id)
+    buffer = RelatorioService(db).gerar_termo_entrega(
+        entrega_id,
+        entregue_por_nome=entregue_por_nome,
+        entregue_por_cpf=entregue_por_cpf,
+        recebido_por_nome=recebido_por_nome,
+        recebido_por_cpf=recebido_por_cpf,
+    )
     return resposta_relatorio(buffer, "Termo de Entrega de Materiais", "docx", formato)
 
 

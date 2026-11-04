@@ -15,9 +15,9 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { useToast } from "@/components/ui/toast/ToastContext";
 import { staggerStyle } from "@/lib/animation";
 import { formatarData } from "@/lib/format";
-import { baixarExportacao } from "@/features/fichas-execucao/FichasExecucaoPage";
 import { useAuth } from "@/features/auth/AuthContext";
 import { ConfirmarRecebimentoModal } from "./ConfirmarRecebimentoModal";
+import { ExportarTermoModal } from "./ExportarTermoModal";
 
 const ITEM_VAZIO: ItemEntrega = { descricao: "", quantidade: "", produto_id: undefined };
 const TAMANHO_PAGINA = 10;
@@ -49,7 +49,7 @@ export function EntregasMateriaisPage() {
   });
 
   const [salvando, setSalvando] = useState(false);
-  const [exportando, setExportando] = useState<string | null>(null);
+  const [entregaTermo, setEntregaTermo] = useState<EntregaMaterial | null>(null);
   const [baixandoComprovante, setBaixandoComprovante] = useState<string | null>(null);
   const [entregaConfirmando, setEntregaConfirmando] = useState<EntregaMaterial | null>(null);
   const [poloId, setPoloId] = useState("");
@@ -131,19 +131,6 @@ export function EntregasMateriaisPage() {
     }
   }
 
-  async function exportar(entrega: EntregaMaterial) {
-    setExportando(entrega.id);
-    try {
-      await baixarExportacao(
-        `/entregas-materiais/${entrega.id}/exportar?formato=pdf`,
-        `Termo de Entrega de Materiais - ${poloNome(entrega.polo_id)}.pdf`
-      );
-    } catch (err) {
-      toast.error(mensagemErroApi(err, "Não foi possível exportar o termo."));
-    } finally {
-      setExportando(null);
-    }
-  }
 
   return (
     <div className="space-y-6">
@@ -245,8 +232,8 @@ export function EntregasMateriaisPage() {
                     </div>
                   </div>
                   <div className="flex flex-col gap-2 mt-3">
-                    <Button variant="secondary" onClick={() => exportar(e)} disabled={exportando === e.id}>
-                      {exportando === e.id ? "Exportando…" : "Exportar termo (PDF)"}
+                    <Button variant="secondary" onClick={() => setEntregaTermo(e)}>
+                      Exportar termo (PDF)
                     </Button>
                     {e.comprovante_nome_arquivo ? (
                       <Button variant="secondary" onClick={() => verComprovante(e)} disabled={baixandoComprovante === e.id}>
@@ -295,8 +282,8 @@ export function EntregasMateriaisPage() {
                         )}
                       </td>
                       <td className="px-3 text-right pr-8">
-                        <Button variant="secondary" onClick={() => exportar(e)} disabled={exportando === e.id}>
-                          {exportando === e.id ? "Exportando…" : "Exportar termo (PDF)"}
+                        <Button variant="secondary" onClick={() => setEntregaTermo(e)}>
+                          Exportar termo (PDF)
                         </Button>
                       </td>
                     </tr>
@@ -308,6 +295,12 @@ export function EntregasMateriaisPage() {
         )}
         <Paginacao pagina={pagina} tamanhoPagina={TAMANHO_PAGINA} total={totalEntregas} onChange={setPagina} />
       </Card>
+
+      <ExportarTermoModal
+        entrega={entregaTermo}
+        nomePolo={entregaTermo ? poloNome(entregaTermo.polo_id) : ""}
+        onClose={() => setEntregaTermo(null)}
+      />
 
       <ConfirmarRecebimentoModal
         entrega={entregaConfirmando}

@@ -207,7 +207,7 @@ def test_exportar_termo_entrega_reflete_itens_e_coordenador(client, seed_basico)
     entrega = client.post(
         "/api/v1/entregas-materiais",
         json={
-            "polo_id": polo_a_id, "data_entrega": "2026-03-01",
+            "polo_id": polo_a_id, "data_entrega": "2026-03-01", "entregue_por": "Entregador Beltrano",
             "itens": [
                 {"descricao": "Bolas de futebol", "quantidade": "10"},
                 {"descricao": "Coletes", "quantidade": "20"},
@@ -221,9 +221,21 @@ def test_exportar_termo_entrega_reflete_itens_e_coordenador(client, seed_basico)
     assert resp.headers["content-type"] == "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
     doc = docx.Document(io.BytesIO(resp.content))
-    textos = [p.text for p in doc.paragraphs]
-    assert any(t == "NÚCLEO: Polo A" for t in textos)
-    assert any(t == "COORDENADOR: Coordenadora Fulana" for t in textos)
+    textos = "\n".join(p.text for p in doc.paragraphs)
+    assert "POLO A" in textos
+    assert "DATA: 01/03/2026" in textos
+    assert "Eu, ENTREGADOR BELTRANO" in textos
+    assert "(Via 1)" in textos and "(Via 2)" in textos
+
+    # Só duas assinaturas: quem entregou e quem recebeu (sem Presidente /
+    # Coordenador Geral do modelo antigo).
+    assinaturas = doc.tables[1]
+    texto_assinaturas = "\n".join(c.text for c in assinaturas.rows[0].cells)
+    assert len(assinaturas.rows[0].cells) == 2
+    assert "Entregador Beltrano" in texto_assinaturas and "Responsável pela entrega" in texto_assinaturas
+    assert "Coordenadora Fulana" in texto_assinaturas and "Responsável pelo recebimento" in texto_assinaturas
+    texto_documento = textos + texto_assinaturas
+    assert "Presidente" not in texto_documento and "Coordenador Geral" not in texto_documento
 
     tabela = doc.tables[0]
     assert tabela.cell(1, 0).text == "Bolas de futebol"
@@ -259,3 +271,40 @@ def test_exportar_termo_responsabilidade_reflete_dados_do_polo(client, seed_basi
     assert "RG nº 12.345.678-9" in texto_completo
     assert "CPF nº 111.222.333-44" in texto_completo
     assert "End A" in texto_completo  # endereço do próprio polo (seed_basico)
+
+
+def test_exportar_termo_entrega_usa_nome_e_cpf_informados_na_exportacao(client, seed_basico):
+    """Nome/CPF preenchidos no modal de exportação entram no documento e têm
+    prioridade sobre os nomes gravados na entrega (que não são alterados)."""
+    headers = {"Authorization": f"Bearer {login(client, 'master@test.com')}"}
+    entrega = client.post(
+        "/api/v1/entregas-materiais",
+        json={
+            "polo_id": str(seed_basico["polo_a"].id), "data_entrega": "2026-03-01", "entregue_por": "Nome Antigo",
+            "itens": [{"descricao": "Coletes", "quantidade": "5"}],
+        },
+        headers=headers,
+    ).json()
+
+    resp = client.get(
+        f"/api/v1/entregas-materiais/{entrega['id']}/exportar",
+        params={
+            "entregue_por_nome": "Matheus Rocha", "entregue_por_cpf": "164.911.567-96",
+            "recebido_por_nome": "Ana Paula", "recebido_por_cpf": "111.222.333-44",
+        },
+        headers=headers,
+    )
+    assert resp.status_code == 200, resp.text
+
+    doc = docx.Document(io.BytesIO(resp.content))
+    textos = "\n".join(p.text for p in doc.paragraphs)
+    assert "Eu, MATHEUS ROCHA, CPF nº 164.911.567-96" in textos
+    assinaturas = "\n".join(c.text for c in doc.tables[1].rows[0].cells)
+    assert "Matheus Rocha" in assinaturas and "CPF: 164.911.567-96" in assinaturas
+    assert "Ana Paula" in assinaturas and "CPF: 111.222.333-44" in assinaturas
+    assert "Nome Antigo" not in textos + assinaturas
+
+    # Nada foi gravado na entrega.
+    gravada = client.get(f"/api/v1/entregas-materiais/{entrega['id']}", headers=headers)
+    if gravada.status_code == 200:
+        assert gravada.json()["entregue_por"] == "Nome Antigo"

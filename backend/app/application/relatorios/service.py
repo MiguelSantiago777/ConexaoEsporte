@@ -157,7 +157,18 @@ class RelatorioService:
             cabecalho_convenio=self._cabecalho_convenio,
         )
 
-    def gerar_termo_entrega(self, entrega_id: UUID):
+    def gerar_termo_entrega(
+        self,
+        entrega_id: UUID,
+        *,
+        entregue_por_nome: str | None = None,
+        entregue_por_cpf: str | None = None,
+        recebido_por_nome: str | None = None,
+        recebido_por_cpf: str | None = None,
+    ):
+        """Nome/CPF informados na exportação têm prioridade sobre os nomes
+        gravados na entrega; vazios caem no que está gravado (ou em lacuna
+        pra preencher à mão)."""
         entrega = self.entrega_material_repo.buscar_por_id(entrega_id)
         if not entrega:
             raise RecursoNaoEncontrado("Entrega de materiais não encontrada.")
@@ -166,7 +177,12 @@ class RelatorioService:
         itens = [ItemEntrega(descricao=i.get("descricao", ""), quantidade=i.get("quantidade", "")) for i in entrega.itens]
         return exportar_termo_entrega(
             polo_nome=polo.nome if polo else "",
-            coordenador_nome=entrega.coordenador_nome or "",
+            coordenador_nome=(recebido_por_nome or "").strip() or entrega.coordenador_nome or "",
+            entregue_por=(entregue_por_nome or "").strip() or entrega.entregue_por or "",
+            entregue_por_cpf=entregue_por_cpf or "",
+            recebido_por_cpf=recebido_por_cpf or "",
+            data_entrega=entrega.data_entrega,
+            nome_projeto=self._config.nome_projeto if self._config else None,
             itens=itens,
             cabecalho_convenio=self._cabecalho_convenio,
         )
