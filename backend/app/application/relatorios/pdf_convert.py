@@ -8,6 +8,7 @@ PDF sai fiel ao .xlsx/.docx original (cabeçalho, colunas, gráficos,
 imagens). Automação via COM do Word/Excel foi descartada de propósito:
 só existe no Windows, e o backend roda em produção num servidor Linux.
 """
+import os
 import shutil
 import subprocess
 import tempfile
@@ -42,12 +43,21 @@ def converter_para_pdf(conteudo: bytes, extensao_origem: str) -> bytes:
     with tempfile.TemporaryDirectory() as pasta_tmp:
         origem = Path(pasta_tmp) / f"documento.{extensao_origem}"
         origem.write_bytes(conteudo)
+        # Perfil do LibreOffice descartável, dentro da pasta temporária. Por
+        # padrão o soffice grava o perfil em ~/.config/libreoffice — em
+        # produção a home é somente leitura (systemd ProtectHome=read-only,
+        # ver deploy/conexao-esporte-api.service), então ele saía sem gerar
+        # o PDF. Um perfil por conversão também evita que os workers do
+        # Gunicorn disputem o lock do mesmo perfil em exportações simultâneas.
+        perfil = Path(pasta_tmp) / "perfil-libreoffice"
+        ambiente = {**os.environ, "HOME": pasta_tmp}
         resultado = subprocess.run(
             [
-                soffice, "--headless", "--norestore", "--convert-to", "pdf",
+                soffice, f"-env:UserInstallation={perfil.as_uri()}",
+                "--headless", "--norestore", "--convert-to", "pdf",
                 "--outdir", pasta_tmp, str(origem),
             ],
-            capture_output=True, timeout=60,
+            capture_output=True, timeout=60, env=ambiente,
         )
         destino = Path(pasta_tmp) / "documento.pdf"
         if not destino.exists():

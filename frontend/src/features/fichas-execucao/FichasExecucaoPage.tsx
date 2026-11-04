@@ -21,7 +21,24 @@ import { formatarData } from "@/lib/format";
 const TAMANHO_PAGINA = 10;
 
 export async function baixarExportacao(url: string, nomeArquivo: string) {
-  const resp = await api.get(url, { responseType: "blob" });
+  let resp;
+  try {
+    resp = await api.get(url, { responseType: "blob" });
+  } catch (err) {
+    // Com responseType "blob", o corpo de erro da API ({detail: "..."})
+    // chega como Blob — converte de volta pra JSON pra que
+    // mensagemErroApi consiga mostrar o motivo real (ex.: LibreOffice
+    // ausente no servidor) em vez de uma mensagem genérica.
+    const resposta = (err as { response?: { data?: unknown } })?.response;
+    if (resposta?.data instanceof Blob) {
+      try {
+        resposta.data = JSON.parse(await resposta.data.text());
+      } catch {
+        /* corpo não é JSON — mantém o fallback */
+      }
+    }
+    throw err;
+  }
   const objectUrl = window.URL.createObjectURL(resp.data);
   const a = document.createElement("a");
   a.href = objectUrl;

@@ -162,8 +162,8 @@ export function MeuAlmoxarifadoPage() {
         `/entregas-materiais/${entrega.id}/exportar?formato=pdf`,
         `Termo de Entrega de Materiais - ${poloNome(entrega.polo_id)}.pdf`
       );
-    } catch {
-      toast.error("Não foi possível exportar o termo.");
+    } catch (err) {
+      toast.error(mensagemErroApi(err, "Não foi possível exportar o termo."));
     } finally {
       setExportandoEntrega(null);
     }
