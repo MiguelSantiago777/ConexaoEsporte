@@ -41,6 +41,18 @@ class TurmaUpdateRequest(BaseModel):
     periodicidade: str | None = Field(default=None, max_length=50)
     ativo: bool | None = None
 
+    @field_validator("dias_semana")
+    @classmethod
+    def validar_dias(cls, v: list[str] | None) -> list[str] | None:
+        if v is None:
+            return v
+        if not v:
+            raise ValueError("Informe ao menos um dia da semana.")
+        invalidos = set(v) - DIAS_VALIDOS
+        if invalidos:
+            raise ValueError(f"Dias inválidos: {invalidos}. Use: {DIAS_VALIDOS}")
+        return v
+
 
 class InteressadosResponse(BaseModel):
     total: int

@@ -93,6 +93,14 @@ class TurmaService:
             matricula_service.matricular(beneficiario_id, turma.id)
 
     def atualizar(self, turma_id: UUID, **campos) -> dict | None:
+        novo_limite = campos.get("limite_vagas")
+        if novo_limite is not None:
+            ocupadas = self.repo.contar_beneficiarios_ativos(turma_id)
+            if novo_limite < ocupadas:
+                raise RegraDeNegocioViolada(
+                    f"Esta turma já tem {ocupadas} beneficiário(s) matriculado(s). "
+                    f"O limite de vagas não pode ser menor que isso."
+                )
         if campos.get("professor_id") is not None:
             turma_atual = self.repo.buscar_por_id(turma_id)
             if not turma_atual:
