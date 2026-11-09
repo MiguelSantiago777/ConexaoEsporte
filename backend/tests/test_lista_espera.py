@@ -454,3 +454,64 @@ def test_falha_no_email_nao_derruba_inscricao_nem_aceite(client, seed_basico, mo
     assert aceite.status_code == 204, aceite.text
     pendentes = client.get("/api/v1/lista-espera", headers=headers).json()
     assert all(p["id"] != resp.json()["id"] for p in pendentes)
+
+
+def test_aceitar_em_turma_de_outra_modalidade_do_mesmo_polo(client, seed_basico, _sem_envio_real_de_email):
+    """Inscreveu numa modalidade, mas a vaga abriu em outra do mesmo polo: a
+    matrícula segue a turma escolhida e o email de aceite cita a modalidade da turma."""
+    polo_a_id = str(seed_basico["polo_a"].id)
+    modalidade_inscrita = str(seed_basico["modalidade"].id)
+    token_master = login(client, "master@test.com")
+    headers = {"Authorization": f"Bearer {token_master}"}
+    natacao = client.post("/api/v1/modalidades", json={"nome": "Natação"}, headers=headers).json()
+
+    turma_natacao = _criar_turma(client, token_master, polo_a_id, natacao["id"])
+    inscricao = _inscrever(client, polo_a_id, modalidade_inscrita, documento="77777").json()
+
+    resp = client.post(
+        f"/api/v1/lista-espera/{inscricao['id']}/aceitar", json={"turma_id": turma_natacao["id"]}, headers=headers,
+    )
+    assert resp.status_code == 204, resp.text
+
+    criado = next(b for b in client.get("/api/v1/beneficiarios", headers=headers).json() if b["documento"] == "77777")
+    matriculas = client.get(f"/api/v1/beneficiarios/{criado['id']}/matriculas", headers=headers).json()
+    assert [m["turma_id"] for m in matriculas] == [turma_natacao["id"]]
+
+    assert "Natação" in _sem_envio_real_de_email[-1]["html"]
+    assert "Judô" not in _sem_envio_real_de_email[-1]["html"]
+    assert client.get("/api/v1/lista-espera", headers=headers).json() == []
+
+
+def test_aceitar_em_turma_excluida_falha(client, seed_basico, _sem_envio_real_de_email):
+    polo_a_id = str(seed_basico["polo_a"].id)
+    modalidade_id = str(seed_basico["modalidade"].id)
+    token_master = login(client, "master@test.com")
+    headers = {"Authorization": f"Bearer {token_master}"}
+
+    turma = _criar_turma(client, token_master, polo_a_id, modalidade_id)
+    client.patch(f"/api/v1/turmas/{turma['id']}", json={"ativo": False}, headers=headers)
+    inscricao = _inscrever(client, polo_a_id, modalidade_id, documento="88888").json()
+
+    resp = client.post(f"/api/v1/lista-espera/{inscricao['id']}/aceitar", json={"turma_id": turma["id"]}, headers=headers)
+    assert resp.status_code == 400
+    assert len(client.get("/api/v1/lista-espera", headers=headers).json()) == 1
+
+
+def test_aceitar_em_turma_lotada_falha_e_inscricao_continua_pendente(client, seed_basico, _sem_envio_real_de_email):
+    polo_a_id = str(seed_basico["polo_a"].id)
+    modalidade_id = str(seed_basico["modalidade"].id)
+    token_master = login(client, "master@test.com")
+    headers = {"Authorization": f"Bearer {token_master}"}
+
+    turma = _criar_turma(client, token_master, polo_a_id, modalidade_id, limite_vagas=1)
+    primeira = _inscrever(client, polo_a_id, modalidade_id, documento="91919").json()
+    segunda = _inscrever(client, polo_a_id, modalidade_id, documento="92929").json()
+    assert client.post(
+        f"/api/v1/lista-espera/{primeira['id']}/aceitar", json={"turma_id": turma["id"]}, headers=headers,
+    ).status_code == 204
+
+    resp = client.post(f"/api/v1/lista-espera/{segunda['id']}/aceitar", json={"turma_id": turma["id"]}, headers=headers)
+    assert resp.status_code == 400
+    assert [i["id"] for i in client.get("/api/v1/lista-espera", headers=headers).json()] == [segunda["id"]]
+    nao_criado = [b for b in client.get("/api/v1/beneficiarios", headers=headers).json() if b["documento"] == "92929"]
+    assert nao_criado == []

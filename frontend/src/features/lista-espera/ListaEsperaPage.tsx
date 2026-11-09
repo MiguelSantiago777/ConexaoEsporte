@@ -57,10 +57,42 @@ async function abrirDocumentoIdentidade(inscricao: InscricaoListaEspera, onErro:
   }
 }
 
+/** "(11) 91234-5678" → "5511912345678". Número já com DDI (12+ dígitos) fica
+ * como está. Devolve null se não der pra montar um telefone. */
+function telefoneInternacional(telefone: string): string | null {
+  const digitos = telefone.replace(/\D/g, "");
+  if (digitos.length < 10) return null;
+  return digitos.length <= 11 ? `55${digitos}` : digitos;
+}
+
+/** Atalhos pra falar com a família: ligar, WhatsApp e e-mail. */
+function ContatoLinks({ inscricao, className = "" }: { inscricao: InscricaoListaEspera; className?: string }) {
+  const tel = telefoneInternacional(inscricao.telefone_whatsapp);
+  const link = "text-brand hover:underline";
+  return (
+    <div className={`flex flex-wrap items-center gap-x-3 gap-y-1 ${className}`}>
+      {tel && <a href={`tel:+${tel}`} className={link}>Ligar</a>}
+      {tel && (
+        <a href={`https://wa.me/${tel}`} target="_blank" rel="noopener noreferrer" className={link}>WhatsApp</a>
+      )}
+      <a href={`mailto:${inscricao.email}`} className={link}>E-mail</a>
+    </div>
+  );
+}
+
+function rotuloTurma(t: Turma): string {
+  const lotada = t.vagas_ocupadas >= t.limite_vagas;
+  return (
+    `${t.dias_semana.map((d) => DIAS_SEMANA_LABEL[d] ?? d).join(", ")} · ${t.horario_inicio}–${t.horario_fim}` +
+    ` · ${t.vagas_ocupadas}/${t.limite_vagas} vagas${lotada ? " (lotada)" : ""}`
+  );
+}
+
 function AceitarModal({
-  inscricao, onClose,
+  inscricao, nomeModalidade, onClose,
 }: {
   inscricao: InscricaoListaEspera;
+  nomeModalidade: (id: string) => string;
   onClose: () => void;
 }) {
   const toast = useToast();
@@ -74,15 +106,24 @@ function AceitarModal({
     queryKey: ["turmas-do-polo", inscricao.polo_id],
     queryFn: () => api.get<Turma[]>("/turmas", { params: { polo_id: inscricao.polo_id } }).then((r) => r.data),
   });
-  const turmasDaModalidade = turmas.filter(
-    (t) => t.polo_id === inscricao.polo_id && t.modalidade_id === inscricao.modalidade_id && t.ativo,
-  );
+  // Todas as turmas ativas do polo: primeiro as da modalidade em que a pessoa
+  // se inscreveu, depois as das outras modalidades (agrupadas por nome).
+  const turmasDoPolo = turmas.filter((t) => t.polo_id === inscricao.polo_id && t.ativo);
+  const turmasDaModalidade = turmasDoPolo.filter((t) => t.modalidade_id === inscricao.modalidade_id);
+  const outrasModalidades = [
+    ...new Set(turmasDoPolo.filter((t) => t.modalidade_id !== inscricao.modalidade_id).map((t) => t.modalidade_id)),
+  ].sort((a, b) => nomeModalidade(a).localeCompare(nomeModalidade(b), "pt-BR"));
+  const turmaEscolhida = turmasDoPolo.find((t) => t.id === turmaId);
+  const trocouModalidade = !!turmaEscolhida && turmaEscolhida.modalidade_id !== inscricao.modalidade_id;
 
   const mutation = useMutation({
     mutationFn: () => aceitarInscricao(inscricao.id, turmaId),
     onSuccess: () => {
       toast.success(`${inscricao.nome_completo} foi aceito(a) e matriculado(a) com sucesso.`);
       queryClient.invalidateQueries({ queryKey: ["lista-espera-pendentes"] });
+      // As vagas ocupadas da turma mudaram.
+      queryClient.invalidateQueries({ queryKey: ["turmas-do-polo"] });
+      queryClient.invalidateQueries({ queryKey: ["turmas"] });
       onClose();
     },
     onError: (err) => toast.error(mensagemErroApi(err, "Erro ao aceitar a inscrição.")),
@@ -94,8 +135,10 @@ function AceitarModal({
         <div className="text-sm text-gray-600 space-y-1">
           <p><strong className="text-brand-dark">{inscricao.nome_completo}</strong> — {calcularIdade(inscricao.data_nascimento)} anos</p>
           <p>Nascimento: {formatarData(inscricao.data_nascimento)} · Turno: {turnoLabel(inscricao.turno)}</p>
-          <p>CPF: {inscricao.documento} · WhatsApp: {inscricao.telefone_whatsapp}</p>
+          <p>Modalidade pedida: {nomeModalidade(inscricao.modalidade_id)}</p>
+          <p>CPF: {inscricao.documento} · Telefone: {inscricao.telefone_whatsapp}</p>
           <p>Email: {inscricao.email}</p>
+          <ContatoLinks inscricao={inscricao} />
           {inscricao.nome_responsavel && (
             <p>Responsável: {inscricao.nome_responsavel} — CPF: {inscricao.documento_responsavel ?? "—"}</p>
           )}
@@ -111,17 +154,45 @@ function AceitarModal({
 
         {carregandoTurmas ? (
           <div className="flex justify-center py-6"><Spinner /></div>
-        ) : turmasDaModalidade.length === 0 ? (
-          <EmptyState message="Não há turmas ativas dessa modalidade nesse polo. Cadastre uma turma antes de aceitar." />
+        ) : turmasDoPolo.length === 0 ? (
+          <EmptyState message="Não há turmas ativas nesse polo. Cadastre uma turma antes de aceitar." />
         ) : (
-          <Select label="Turma" value={turmaId} onChange={(e) => setTurmaId(e.target.value)} required>
-            <option value="">Selecione a turma</option>
-            {turmasDaModalidade.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.dias_semana.map((d) => DIAS_SEMANA_LABEL[d] ?? d).join(", ")} · {t.horario_inicio}–{t.horario_fim}
-              </option>
-            ))}
-          </Select>
+          <div className="space-y-2">
+            <Select label="Turma" value={turmaId} onChange={(e) => setTurmaId(e.target.value)} required>
+              <option value="">Selecione a turma</option>
+              {turmasDaModalidade.length > 0 && (
+                <optgroup label={`${nomeModalidade(inscricao.modalidade_id)} (modalidade pedida)`}>
+                  {turmasDaModalidade.map((t) => (
+                    <option key={t.id} value={t.id} disabled={t.vagas_ocupadas >= t.limite_vagas}>
+                      {rotuloTurma(t)}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+              {outrasModalidades.map((modalidadeId) => (
+                <optgroup key={modalidadeId} label={nomeModalidade(modalidadeId)}>
+                  {turmasDoPolo
+                    .filter((t) => t.modalidade_id === modalidadeId)
+                    .map((t) => (
+                      <option key={t.id} value={t.id} disabled={t.vagas_ocupadas >= t.limite_vagas}>
+                        {rotuloTurma(t)}
+                      </option>
+                    ))}
+                </optgroup>
+              ))}
+            </Select>
+            {turmasDaModalidade.length === 0 && (
+              <p className="text-xs text-gray-500">
+                Não há turma de {nomeModalidade(inscricao.modalidade_id)} nesse polo — escolha outra modalidade.
+              </p>
+            )}
+            {trocouModalidade && turmaEscolhida && (
+              <p className="rounded-lg border border-brand/15 bg-brand-light px-3 py-2 text-sm text-brand-dark">
+                A inscrição foi em {nomeModalidade(inscricao.modalidade_id)}. {inscricao.nome_completo} será
+                matriculado(a) em {nomeModalidade(turmaEscolhida.modalidade_id)}. Combine com a família antes de aceitar.
+              </p>
+            )}
+          </div>
         )}
 
         <div className="flex justify-end gap-2 pt-2">
@@ -217,6 +288,7 @@ export function ListaEsperaPage() {
                     <td className="py-3 pr-4">
                       <div>{i.telefone_whatsapp}</div>
                       <div className="text-xs text-gray-400">{i.email}</div>
+                      <ContatoLinks inscricao={i} className="text-xs mt-0.5" />
                     </td>
                     <td className="py-3 pr-4 text-right">
                       <div className="flex items-center justify-end gap-3">
@@ -241,7 +313,11 @@ export function ListaEsperaPage() {
       </Card>
 
       {inscricaoSelecionada && (
-        <AceitarModal inscricao={inscricaoSelecionada} onClose={() => setInscricaoSelecionada(null)} />
+        <AceitarModal
+          inscricao={inscricaoSelecionada}
+          nomeModalidade={nomeModalidade}
+          onClose={() => setInscricaoSelecionada(null)}
+        />
       )}
     </div>
   );

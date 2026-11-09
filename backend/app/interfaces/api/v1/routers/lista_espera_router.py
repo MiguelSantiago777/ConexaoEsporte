@@ -110,7 +110,8 @@ def listar_pendentes(
     "/{inscricao_id}/aceitar",
     status_code=status.HTTP_204_NO_CONTENT,
     summary="Aceitar inscrição: cria/reaproveita o Beneficiário e matricula na turma escolhida",
-    description="A turma informada precisa ser do mesmo polo e modalidade da inscrição. Se já existir um "
+    description="A turma informada precisa ser do mesmo polo da inscrição — pode ser de outra "
+    "modalidade (a matrícula segue a turma; a inscrição guarda a modalidade pedida). Se já existir um "
     "Beneficiário com o mesmo documento (CPF), reaproveita o cadastro em vez de duplicar. Envia um email "
     "de boas-vindas para o email da inscrição.",
 )

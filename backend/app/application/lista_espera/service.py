@@ -148,8 +148,18 @@ class ListaEsperaService:
         turma = self.turma_repo.buscar_por_id(turma_id)
         if not turma:
             raise RecursoNaoEncontrado("Turma não encontrada.")
-        if turma.polo_id != inscricao.polo_id or turma.modalidade_id != inscricao.modalidade_id:
-            raise RegraDeNegocioViolada("A turma escolhida deve ser do mesmo polo e modalidade da inscrição.")
+        # A turma pode ser de outra modalidade do mesmo polo (ex.: inscreveu em
+        # Futsal mas a vaga que abriu foi no Vôlei). A inscrição guarda a
+        # modalidade pedida como histórico; a matrícula segue a turma.
+        if turma.polo_id != inscricao.polo_id:
+            raise RegraDeNegocioViolada("A turma escolhida deve ser do mesmo polo da inscrição.")
+        if not turma.ativo:
+            raise RegraDeNegocioViolada("A turma escolhida foi excluída.")
+        # Checa antes de criar o Beneficiário — senão uma turma lotada deixaria
+        # um cadastro criado sem matrícula.
+        assert turma.id is not None
+        if not turma.tem_vaga_disponivel(self.turma_repo.contar_beneficiarios_ativos(turma.id)):
+            raise RegraDeNegocioViolada("Turma sem vagas disponíveis.")
 
         # CPF já cadastrado (ex.: irmão já matriculado) reaproveita o Beneficiário
         # existente em vez de duplicar o cadastro — só cria um novo quando não existe.
@@ -177,7 +187,7 @@ class ListaEsperaService:
             inscricao_id, beneficiario_id=beneficiario.id, turma_id=turma_id, aceito_por_id=usuario_id,
         )
 
-        modalidade = self.modalidade_repo.buscar_por_id(inscricao.modalidade_id)
+        modalidade = self.modalidade_repo.buscar_por_id(turma.modalidade_id)
         polo = self.polo_repo.buscar_por_id(inscricao.polo_id)
         dias = ", ".join(DIAS_SEMANA_LEGIVEL.get(d, d) for d in turma.dias_semana)
         # Mesmo motivo da inscrição: a matrícula já foi feita, falha no email
