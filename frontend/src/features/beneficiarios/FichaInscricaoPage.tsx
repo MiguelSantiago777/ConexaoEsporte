@@ -244,11 +244,11 @@ export function FichaInscricaoPage() {
               className="object-contain mt-1"
             />
           </div>
-          <h1 className="text-center font-bold text-lg -mt-8 mb-12">FICHA DE INSCRIÇÃO</h1>
+          <h1 className="text-center font-bold text-lg -mt-8 mb-8">FICHA DE INSCRIÇÃO</h1>
 
           <table className="w-full border-collapse">
             <tbody>
-              <tr style={{ height: 46 }}>
+              <tr style={{ height: 40 }}>
                 <td className={celula} colSpan={3} style={{ width: "70%" }}>
                   <span className={rotulo}>Nome Resp.:</span> {beneficiario.responsavel_legal_nome ?? ""}
                 </td>
@@ -256,23 +256,23 @@ export function FichaInscricaoPage() {
                   <span className={rotulo}>RG/CPF</span> {documentoResponsavel}
                 </td>
               </tr>
-              <tr style={{ height: 46 }}>
+              <tr style={{ height: 40 }}>
                 <td className={celula} colSpan={4}>
                   <span className={rotulo}>Endereço:</span> {beneficiario.endereco ?? ""}
                   {numero ? `, nº ${numero}` : ""}
                 </td>
               </tr>
-              <tr style={{ height: 46 }}>
+              <tr style={{ height: 40 }}>
                 <td className={celula} colSpan={4}>
                   <span className={rotulo}>Complemento:</span> {complemento}
                 </td>
               </tr>
-              <tr style={{ height: 46 }}>
+              <tr style={{ height: 40 }}>
                 <td className={celula} colSpan={4}>
                   <span className={rotulo}>Tel. Responsável:</span> {telefones}
                 </td>
               </tr>
-              <tr style={{ height: 46 }}>
+              <tr style={{ height: 40 }}>
                 <td className={`${celula} border-r-0`} colSpan={2}>
                   <span className={rotulo}>Nome do menor:</span> {beneficiario.nome_completo}
                 </td>
@@ -280,7 +280,7 @@ export function FichaInscricaoPage() {
                   <span className={rotulo}>Data de Nascimento:</span> {formatarData(beneficiario.data_nascimento)}
                 </td>
               </tr>
-              <tr style={{ height: 46 }}>
+              <tr style={{ height: 40 }}>
                 <td className={celula} colSpan={4}>
                   <div className="grid grid-cols-3 gap-2">
                     <span><span className={rotulo}>RG:</span> {rgMenor}</span>
@@ -343,7 +343,7 @@ export function FichaInscricaoPage() {
             </tbody>
           </table>
 
-          <h2 className="text-center font-bold mt-12 mb-6">TERMO DE AUTORIZAÇÃO DE USO DE IMAGEM</h2>
+          <h2 className="text-center font-bold mt-8 mb-5">TERMO DE AUTORIZAÇÃO DE USO DE IMAGEM</h2>
 
           <p className="text-justify" style={{ lineHeight: 1.7 }}>
             Eu, <Campo valor={beneficiario.responsavel_legal_nome} largura="22rem" />, portador da Cédula de
@@ -370,7 +370,7 @@ export function FichaInscricaoPage() {
             <Campo valor={datarHoje ? String(agora.getFullYear()) : ""} largura="4rem" />.
           </p>
 
-          <div className="flex justify-end mt-16">
+          <div className="flex justify-end mt-12">
             <div className="text-center" style={{ width: 380 }}>
               <div className="border-t border-black" />
               <div className="mt-1">{beneficiario.responsavel_legal_nome ?? ""}</div>
