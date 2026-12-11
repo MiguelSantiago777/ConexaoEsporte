@@ -31,8 +31,8 @@ export function FichaChamadaImpressao({ ficha }: { ficha: FichaChamada }) {
 
   return (
     <div className="bg-white rounded-xl p-8 shadow-sm">
-      <div className="flex items-start justify-between gap-4 mb-4 pb-4 border-b-4 border-brand">
-        <img src="/logo.png" alt="Conexão Esporte" className="w-10 h-10 object-contain" />
+      <div className="flex items-center justify-between gap-4 mb-4 pb-4 border-b-4 border-brand">
+        <img src="/logo.png" alt="Conexão Esporte" className="w-24 h-24 object-contain" />
         <div className="text-right text-xs text-gray-500">
           <div className="font-semibold text-brand-dark">Conexão Esporte</div>
           <div>Ficha gerada pelo sistema</div>

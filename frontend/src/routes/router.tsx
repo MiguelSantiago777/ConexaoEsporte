@@ -15,6 +15,7 @@ import { TurmasPage } from "@/features/turmas/TurmasPage";
 import { BeneficiariosPage } from "@/features/beneficiarios/BeneficiariosPage";
 import { ProfessoresPage } from "@/features/professores/ProfessoresPage";
 import { AutorizacaoImagemPage } from "@/features/beneficiarios/AutorizacaoImagemPage";
+import { FichaInscricaoPage } from "@/features/beneficiarios/FichaInscricaoPage";
 import { FrequenciaPage } from "@/features/frequencia/FrequenciaPage";
 import { RelatoriosPage } from "@/features/relatorios/RelatoriosPage";
 import { FichasExecucaoPage } from "@/features/fichas-execucao/FichasExecucaoPage";
@@ -71,6 +72,7 @@ export const router = createBrowserRouter([
               { path: "/beneficiarios", element: <BeneficiariosPage /> },
               { path: "/lista-espera", element: <ListaEsperaPage /> },
               { path: "/beneficiarios/:id/autorizacao-imagem", element: <AutorizacaoImagemPage /> },
+              { path: "/beneficiarios/:id/ficha-inscricao", element: <FichaInscricaoPage /> },
               { path: "/professores", element: <ProfessoresPage /> },
               { path: "/relatorios-gerenciais", element: <RelatoriosGerenciaisPage /> },
               { path: "/relatorios-gerenciais/:aba", element: <RelatoriosGerenciaisPage /> },

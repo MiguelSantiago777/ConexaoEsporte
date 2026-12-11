@@ -144,7 +144,7 @@ export function FrequenciaPage({ todosOsPolos = false }: { todosOsPolos?: boolea
     if (!ficha) return;
     setExportandoXlsx(true);
     try {
-      await exportarXlsxMultiplasAbas(fichaChamadaParaAbas(ficha), "ficha-de-chamada.xlsx");
+      await exportarXlsxMultiplasAbas(fichaChamadaParaAbas(ficha), "ficha-de-chamada.xlsx", { comLogo: true });
     } catch {
       toast.error("Não foi possível gerar o Excel. Tente novamente.");
     } finally {

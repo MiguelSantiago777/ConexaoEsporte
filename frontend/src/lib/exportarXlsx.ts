@@ -10,9 +10,10 @@ import { api } from "@/lib/api";
 async function baixarXlsxDoBackend(
   abas: { nome: string; colunas: string[]; linhas: (string | number | null)[][] }[],
   nomeArquivo: string,
-  titulo?: string
+  titulo?: string,
+  comLogo = false
 ) {
-  const resp = await api.post("/relatorios/exportar-xlsx", { titulo, abas }, { responseType: "blob" });
+  const resp = await api.post("/relatorios/exportar-xlsx", { titulo, abas, com_logo: comLogo }, { responseType: "blob" });
   const objectUrl = window.URL.createObjectURL(resp.data);
   const a = document.createElement("a");
   a.href = objectUrl;
@@ -41,11 +42,12 @@ export async function exportarXlsx(
 /** Várias abas num único arquivo — usado nos relatórios com mais de uma tabela (KPIs + rankings etc.). */
 export async function exportarXlsxMultiplasAbas(
   abas: { nome: string; linhas: Record<string, string | number>[] }[],
-  nomeArquivo: string
+  nomeArquivo: string,
+  opcoes: { comLogo?: boolean } = {}
 ) {
   const abasPayload = abas.map(({ nome, linhas }) => {
     const { colunas, matriz } = linhasParaMatriz(linhas);
     return { nome, colunas, linhas: matriz };
   });
-  await baixarXlsxDoBackend(abasPayload, nomeArquivo);
+  await baixarXlsxDoBackend(abasPayload, nomeArquivo, undefined, opcoes.comLogo);
 }

@@ -12,3 +12,4 @@ class AbaExportRequest(BaseModel):
 class TabelaExportRequest(BaseModel):
     titulo: str | None = Field(default=None, max_length=150)
     abas: list[AbaExportRequest] = Field(..., min_length=1, max_length=20)
+    com_logo: bool = Field(default=False, description="Ancora o logo do projeto no topo de cada aba.")

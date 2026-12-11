@@ -547,6 +547,12 @@ export function BeneficiariosPage() {
                     >
                       Autorização de imagem
                     </Link>
+                    <Link
+                      to={`/beneficiarios/${b.id}/ficha-inscricao`}
+                      className="text-brand text-xs font-medium hover:underline"
+                    >
+                      Ficha de inscrição
+                    </Link>
                     <button
                       type="button"
                       title="Modalidades e matrículas"
@@ -636,6 +642,12 @@ export function BeneficiariosPage() {
                             className="text-brand text-xs font-medium hover:underline whitespace-nowrap"
                           >
                             Autorização de imagem
+                          </Link>
+                          <Link
+                            to={`/beneficiarios/${b.id}/ficha-inscricao`}
+                            className="text-brand text-xs font-medium hover:underline whitespace-nowrap"
+                          >
+                            Ficha de inscrição
                           </Link>
                           <button
                             type="button"

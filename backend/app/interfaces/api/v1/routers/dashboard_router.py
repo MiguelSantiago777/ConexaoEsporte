@@ -106,6 +106,6 @@ def exportar_xlsx_generico(
 ) -> Response:
     abas = [(aba.nome, aba.colunas, aba.linhas) for aba in body.abas]
     cabecalho = texto_cabecalho(ConfiguracaoGeralRepository(db).buscar())
-    buffer = exportar_tabelas(abas, titulo=body.titulo, cabecalho_convenio=cabecalho)
+    buffer = exportar_tabelas(abas, titulo=body.titulo, cabecalho_convenio=cabecalho, com_logo=body.com_logo)
     nome_arquivo = (body.titulo or body.abas[0].nome).lower().replace(" ", "-")
     return resposta_relatorio(buffer, nome_arquivo, "xlsx", formato)
