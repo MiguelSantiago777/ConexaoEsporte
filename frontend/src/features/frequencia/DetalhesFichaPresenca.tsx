@@ -30,6 +30,8 @@ export function DetalhesFichaPresenca({ ficha }: { ficha: FichaChamada }) {
     <div className="text-sm space-y-1.5">
       <Linha label="Período" valor={`${MESES[ficha.mes]}/${ficha.ano}`} />
       <Linha label="Turma" valor={`${ficha.modalidade_nome} — ${ficha.horario_inicio}–${ficha.horario_fim}`} />
+      {/* Professor atual da turma (lido do cadastro da turma a cada geração da ficha). */}
+      <Linha label="Professor" valor={ficha.professor_nome ?? "Sem professor vinculado"} />
       <Linha label="Dias e Horários" valor={`${ficha.dias_semana.join(", ")} — ${ficha.horario_inicio}–${ficha.horario_fim}`} />
       {ficha.atualizado_em && <Linha label="Atualizada em" valor={formatarAtualizadoEm(ficha.atualizado_em)} />}
       {ficha.atualizado_por_nome && <Linha label="Atualizada por" valor={ficha.atualizado_por_nome} />}
