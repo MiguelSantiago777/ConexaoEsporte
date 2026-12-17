@@ -4,6 +4,8 @@ landing page do projeto) e o aceite por um GESTOR_POLO/MASTER, que vira
 Beneficiário + Matrícula na turma escolhida.
 """
 import logging
+import re
+import unicodedata
 from datetime import date
 from uuid import UUID
 
@@ -44,6 +46,17 @@ PASTA_DOCUMENTOS_LISTA_ESPERA = "lista-espera"
 TIPO_DOCUMENTO_IDENTIDADE = "certidao_nascimento_ou_identidade"
 
 
+def _chave_ordem_nucleo(nome: str) -> tuple:
+    """Ordena polos pelo número do núcleo no nome ("Núcleo 2" antes de
+    "Núcleo 10"); os sem número de núcleo vêm depois, em ordem alfabética."""
+    texto = unicodedata.normalize("NFKD", nome).encode("ascii", "ignore").decode().lower().strip()
+    nucleo = re.search(r"nucleo\D{0,5}(\d+)", texto)
+    # re.split com grupo alterna texto/número, então as posições sempre
+    # comparam tipos iguais.
+    natural = [int(p) if i % 2 else p for i, p in enumerate(re.split(r"(\d+)", texto))]
+    return (0, int(nucleo.group(1)), natural) if nucleo else (1, 0, natural)
+
+
 class ListaEsperaService:
     def __init__(self, db: Session):
         self.repo = InscricaoListaEsperaRepository(db)
@@ -60,6 +73,7 @@ class ListaEsperaService:
         """Polos ativos e modalidades, pro <select> do formulário público —
         sem nenhum outro dado sensível do polo."""
         polos = [p for p in self.polo_repo.listar() if p.status == "ATIVO"]
+        polos.sort(key=lambda p: _chave_ordem_nucleo(p.nome))
         modalidades = self.modalidade_repo.listar()
         return polos, modalidades
 

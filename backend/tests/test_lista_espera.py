@@ -6,6 +6,7 @@ testes (ver conftest.py, `_sem_envio_real_de_email`).
 """
 import json
 
+from app.application.lista_espera.service import _chave_ordem_nucleo
 from tests.conftest import login
 
 
@@ -45,6 +46,13 @@ def test_opcoes_publicas_sem_autenticacao(client, seed_basico):
     nomes_polos = [p["nome"] for p in body["polos"]]
     assert "Polo A" in nomes_polos and "Polo B" in nomes_polos
     assert any(m["nome"] == "Judô" for m in body["modalidades"])
+
+
+def test_opcoes_publicas_ordena_polos_por_nucleo():
+    nomes = ["Polo B", "Núcleo 10 - Centro", "Polo A", "Nucleo 02 - Guarus", "Núcleo 1 - Zona Sul", "Vila - Núcleo 3"]
+    assert sorted(nomes, key=_chave_ordem_nucleo) == [
+        "Núcleo 1 - Zona Sul", "Nucleo 02 - Guarus", "Vila - Núcleo 3", "Núcleo 10 - Centro", "Polo A", "Polo B",
+    ]
 
 
 def test_inscrever_publico_cria_pendente_e_envia_confirmacao(client, seed_basico, _sem_envio_real_de_email):
